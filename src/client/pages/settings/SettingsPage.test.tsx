@@ -76,6 +76,17 @@ describe('SettingsPage', () => {
   })
 
   describe('email', () => {
+    it('blurs the current address until revealed', async () => {
+      const { user } = renderPage()
+      const email = section('Email')
+      const address = within(email).getByText('runner@example.com')
+      expect(address).toHaveClass('blur-sm')
+      await user.click(within(email).getByRole('button', { name: 'Show email address' }))
+      expect(address).not.toHaveClass('blur-sm')
+      await user.click(within(email).getByRole('button', { name: 'Hide email address' }))
+      expect(address).toHaveClass('blur-sm')
+    })
+
     it('starts an email change and explains the two steps', async () => {
       const calls = capture('/api/auth/change-email')
       const { user } = renderPage()

@@ -71,11 +71,33 @@ function ProfileSection({ name }: { name: string }) {
   )
 }
 
+/** Eye (hidden, click to show) / eye with a slash (shown, click to hide). */
+function EyeIcon({ off }: { off: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+      {off && <path d="M3 3l18 18" />}
+    </svg>
+  )
+}
+
 function EmailSection({ email }: { email: string }) {
   const [params] = useSearchParams()
   const [newEmail, setNewEmail] = useState('')
   const [fieldError, setFieldError] = useState<string>()
   const [sentTo, setSentTo] = useState<string>()
+  const [showEmail, setShowEmail] = useState(false)
 
   const change = useMutation({
     mutationFn: profileApi.changeEmail,
@@ -97,8 +119,25 @@ function EmailSection({ email }: { email: string }) {
 
   return (
     <Section title="Email">
-      <p className="text-sm">
-        Current address: <strong>{email}</strong>
+      <p className="flex items-center gap-2 text-sm">
+        <span>
+          Current address:{' '}
+          <strong
+            aria-hidden={!showEmail}
+            className={showEmail ? undefined : 'select-none blur-sm'}
+          >
+            {email}
+          </strong>
+        </span>
+        <button
+          type="button"
+          aria-label={showEmail ? 'Hide email address' : 'Show email address'}
+          aria-pressed={showEmail}
+          onClick={() => setShowEmail((v) => !v)}
+          className="rounded-theme p-1 text-muted hover:text-fg"
+        >
+          <EyeIcon off={showEmail} />
+        </button>
       </p>
       {params.get('email') === 'changed' && (
         <Notice>Your email address has been changed. Use it the next time you sign in.</Notice>
