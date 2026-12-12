@@ -11,7 +11,7 @@ import {
 
 describe('magicLinkEmail', () => {
   it('contains the link in text and html', () => {
-    const msg = magicLinkEmail('a@b.co', 'http://x/verify?token=abc&cb=/app', 15)
+    const msg = magicLinkEmail('a@b.co', 'http://x/verify?token=abc&cb=/app', '123456', 15)
     expect(msg.to).toBe('a@b.co')
     expect(msg.subject).toMatch(/sign in/i)
     expect(msg.text).toContain('http://x/verify?token=abc&cb=/app')
@@ -20,8 +20,17 @@ describe('magicLinkEmail', () => {
   })
 
   it('escapes html in the url', () => {
-    const msg = magicLinkEmail('a@b.co', 'http://x/"><script>', 5)
+    const msg = magicLinkEmail('a@b.co', 'http://x/"><script>', '123456', 5)
     expect(msg.html).not.toContain('<script>')
+  })
+
+  it('contains the 6-digit code, grouped for reading, in text and html', () => {
+    const msg = magicLinkEmail('a@b.co', 'http://x/verify?token=abc', '042917', 15)
+    expect(msg.text).toContain('042 917')
+    expect(msg.html).toContain('042 917')
+    expect(msg.text).toMatch(/enter this code/i)
+    // The link stays the first URL in the text version.
+    expect(msg.text.match(/https?:\/\/\S+/)?.[0]).toBe('http://x/verify?token=abc')
   })
 })
 

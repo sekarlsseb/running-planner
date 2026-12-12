@@ -1,7 +1,8 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api'
-import { admin, magicLink } from 'better-auth/plugins'
+import { passkey } from '@better-auth/passkey'
+import { admin, emailOTP, magicLink } from 'better-auth/plugins'
 import { count, eq } from 'drizzle-orm'
 import { validateName } from '@shared/profile'
 import { isAdmin, ROLES } from '@shared/roles'
@@ -44,15 +45,19 @@ async function assertNotLastAdmin(db: Database, u: { role?: unknown }) {
 }
 
 export function createAuth(deps: AuthDeps) {
-  return betterAuth({
+  const origin = new URL(deps.baseURL)
+  const auth = betterAuth({
     appName: 'Running Planner',
     secret: deps.secret,
     baseURL: deps.baseURL,
     basePath: '/api/auth',
     trustedOrigins: deps.trustedOrigins ?? [deps.baseURL],
     database: drizzleAdapter(deps.db, { provider: 'pg', schema: authSchema }),
-    // Magic link is the only way to sign in: no email/password provider.
+    // Passwordless: magic link (+ the 6-digit code in the same email) and passkeys.
     emailAndPassword: { enabled: false },
+    // Codes are only created together with a magic link (see sendMagicLink below),
+    // so the plugin's own "send me a code" endpoint is switched off.
+    disabledPaths: ['/email-otp/send-verification-otp'],
     session: {
       expiresIn: 60 * 60 * 24 * 30,
       updateAge: 60 * 60 * 24,
@@ -100,12 +105,30 @@ export function createAuth(deps: AuthDeps) {
         disableSignUp: !deps.allowSignup,
         storeToken: 'hashed',
         sendMagicLink: async ({ email, url }) => {
-          await deps.mailer.send(magicLinkEmail(email, url, MAGIC_LINK_EXPIRES_IN_SECONDS / 60))
+          // The same email carries a 6-digit code, for signing in on another device.
+          // The link and the code are independent: using one does not invalidate the
+          // other. Both expire after 15 minutes and the code allows only 3 attempts.
+          const code = await auth.api.createVerificationOTP({ body: { email, type: 'sign-in' } })
+          await deps.mailer.send(
+            magicLinkEmail(email, url, code, MAGIC_LINK_EXPIRES_IN_SECONDS / 60),
+          )
         },
       }),
+      emailOTP({
+        otpLength: 6,
+        expiresIn: MAGIC_LINK_EXPIRES_IN_SECONDS,
+        allowedAttempts: 3,
+        storeOTP: 'hashed',
+        disableSignUp: !deps.allowSignup,
+        sendVerificationOTP: () => {
+          throw new APIError('NOT_FOUND', { message: 'Request a sign-in link instead.' })
+        },
+      }),
+      passkey({ rpID: origin.hostname, rpName: 'Running Planner', origin: origin.origin }),
       admin({ defaultRole: ROLES.user, adminRoles: [ROLES.admin] }),
     ],
   })
+  return auth
 }
 
 export type Auth = ReturnType<typeof createAuth>

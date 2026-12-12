@@ -15,18 +15,40 @@ interface ActionEmail {
   textLead: string
   buttonLabel: string
   url: string
+  /** Optional one-time code shown after the link, e.g. "123 456". */
+  code?: string
   /** Small print after the link (plain text; escaped for html). */
   footer: string[]
 }
+
+const CODE_LEAD = 'Or enter this code on the sign-in page'
+
+/** "123456" → "123 456", easier to read and type. */
+export const formatCode = (code: string) =>
+  code.length === 6 ? `${code.slice(0, 3)} ${code.slice(3)}` : code
 
 /** Renders a transactional email with one call-to-action link, as text and html. */
 function actionEmail(e: ActionEmail): MailMessage {
   const safeUrl = escapeHtml(e.url)
   const introHtml = e.intro.map((l) => `    <p>${escapeHtml(l)}</p>\n`).join('')
+  const codeText = e.code ? [`${CODE_LEAD}:`, '', e.code, ''] : []
+  const codeHtml = e.code
+    ? `    <p>${CODE_LEAD}:</p>
+    <p style="font-size: 28px; font-weight: 700; letter-spacing: 4px; font-family: ui-monospace, monospace;">${escapeHtml(e.code)}</p>
+`
+    : ''
   return {
     to: e.to,
     subject: e.subject,
-    text: [...(e.textIntro ?? e.intro), `${e.textLead}:`, '', e.url, '', ...e.footer].join('\n'),
+    text: [
+      ...(e.textIntro ?? e.intro),
+      `${e.textLead}:`,
+      '',
+      e.url,
+      '',
+      ...codeText,
+      ...e.footer,
+    ].join('\n'),
     html: `<!doctype html>
 <html>
   <body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #15191f;">
@@ -34,7 +56,7 @@ function actionEmail(e: ActionEmail): MailMessage {
 ${introHtml}    <p>
       <a href="${safeUrl}" style="display: inline-block; padding: 12px 20px; background: #1f6feb; color: #ffffff; border-radius: 6px; text-decoration: none; font-weight: 600;">${escapeHtml(e.buttonLabel)}</a>
     </p>
-    <p style="font-size: 13px; color: #5b6573;">
+${codeHtml}    <p style="font-size: 13px; color: #5b6573;">
       ${e.footer.map(escapeHtml).join('<br />\n      ')}
     </p>
   </body>
@@ -42,7 +64,12 @@ ${introHtml}    <p>
   }
 }
 
-export function magicLinkEmail(to: string, url: string, expiresInMinutes: number): MailMessage {
+export function magicLinkEmail(
+  to: string,
+  url: string,
+  code: string,
+  expiresInMinutes: number,
+): MailMessage {
   return actionEmail({
     to,
     subject: 'Sign in to Running Planner',
@@ -52,8 +79,9 @@ export function magicLinkEmail(to: string, url: string, expiresInMinutes: number
     textLead: 'Click the link below to sign in to Running Planner',
     buttonLabel: 'Sign in',
     url,
+    code: formatCode(code),
     footer: [
-      `The link expires in ${expiresInMinutes} minutes and can only be used once.`,
+      `The link and the code expire in ${expiresInMinutes} minutes and can only be used once.`,
       "If you didn't request this email you can safely ignore it.",
     ],
   })

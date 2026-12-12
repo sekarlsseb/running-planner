@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN_EMAIL, USER_EMAIL, signIn } from './helpers'
+import { ADMIN_EMAIL, USER_EMAIL, mailCursor, signIn } from './helpers'
+import { waitForSignInCode } from './mailpit'
 
 test('landing page links to sign in', async ({ page }) => {
   await page.goto('/')
@@ -25,6 +26,24 @@ test('a user signs in with a magic link and signs out', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/)
   await page.goto('/app')
   await expect(page).toHaveURL(/\/sign-in$/)
+})
+
+test('a user signs in with the 6-digit code from the email', async ({ page }) => {
+  const since = mailCursor()
+  await page.goto('/sign-in')
+  await page.getByLabel('Email').fill(USER_EMAIL)
+  await page.getByRole('button', { name: /email me a sign-in link/i }).click()
+  await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
+
+  await page.getByLabel('6-digit code').fill('000 000')
+  await page.getByRole('button', { name: 'Sign in with code' }).click()
+  // A wrong guess is refused (the real code is almost certainly different).
+  const code = await waitForSignInCode(USER_EMAIL, since)
+  if (code !== '000 000') await expect(page.getByText(/code is not right/i)).toBeVisible()
+
+  await page.getByLabel('6-digit code').fill(code)
+  await page.getByRole('button', { name: 'Sign in with code' }).click()
+  await expect(page).toHaveURL(/\/app$/)
 })
 
 test('a used magic link cannot be reused', async ({ page, context }) => {

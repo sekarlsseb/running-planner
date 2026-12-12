@@ -20,8 +20,9 @@ decisions change (and bump its "Last updated" date).
 
 ## Conventions
 
-- Auth is magic-link only (Better Auth). No passwords. Admin checks are enforced
-  server-side (Better Auth admin plugin + `requireAdmin` middleware); client guards are UX.
+- Auth is passwordless (Better Auth): magic link + 6-digit code in the same email, and
+  passkeys. No passwords. Admin checks are enforced server-side (Better Auth admin
+  plugin + `requireAdmin` middleware); client guards are UX.
 - Styling: only theme token classes (`bg-surface`, `text-fg`, `text-muted`, `bg-primary`...).
   Never hardcode colors; all colors live in `src/client/styles/theme.css`.
 - Every feature gets tests: client (Testing Library + MSW), server unit (fakes), server

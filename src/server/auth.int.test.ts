@@ -1,6 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { seedUsers } from './seed'
-import { createTestContext, dbAvailable, extractLink, type TestContext } from './test/context'
+import {
+  createTestContext,
+  dbAvailable,
+  extractCode,
+  extractLink,
+  type TestContext,
+} from './test/context'
 
 describe.skipIf(!dbAvailable)('magic link authentication (integration)', () => {
   let ctx: TestContext
@@ -156,6 +162,88 @@ describe.skipIf(!dbAvailable)('magic link authentication (integration)', () => {
   })
 })
 
+describe.skipIf(!dbAvailable)('email code and passkeys (integration)', () => {
+  let ctx: TestContext
+
+  beforeAll(async () => {
+    ctx = await createTestContext()
+  })
+  afterAll(() => ctx?.close())
+  beforeEach(() => ctx.reset())
+
+  const requestEmail = async (email: string) => {
+    const res = await ctx.request('/api/auth/sign-in/magic-link', {
+      method: 'POST',
+      body: JSON.stringify({ email, callbackURL: '/app' }),
+    })
+    expect(res.status).toBe(200)
+    return ctx.mailer.lastTo(email)!
+  }
+
+  const signInWithCode = (email: string, otp: string) =>
+    ctx.request('/api/auth/sign-in/email-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp }),
+    })
+
+  it('sends one email with both the link and a 6-digit code', async () => {
+    const mail = await requestEmail('both@example.com')
+    expect(ctx.mailer.sent.filter((m) => m.to === 'both@example.com')).toHaveLength(1)
+    expect(extractLink(mail.text).pathname).toBe('/api/auth/magic-link/verify')
+    expect(extractCode(mail.text)).toMatch(/^\d{6}$/)
+  })
+
+  it('signs in with the code from the email', async () => {
+    const mail = await requestEmail('code@example.com')
+    const res = await signInWithCode('code@example.com', extractCode(mail.text))
+    expect(res.status).toBe(200)
+    const cookie = res.headers
+      .getSetCookie()
+      .map((c) => c.split(';')[0])
+      .join('; ')
+    const me = await ctx.request('/api/me', { headers: { cookie } })
+    expect(await me.json()).toMatchObject({ user: { email: 'code@example.com' } })
+  })
+
+  it('locks the code after 3 wrong tries', async () => {
+    const mail = await requestEmail('guess@example.com')
+    const code = extractCode(mail.text)
+    const wrong = code === '000000' ? '111111' : '000000'
+    for (let i = 0; i < 3; i++) {
+      expect((await signInWithCode('guess@example.com', wrong)).status).toBe(400)
+    }
+    const res = await signInWithCode('guess@example.com', code)
+    expect(res.status).toBeGreaterThanOrEqual(400)
+    expect(res.headers.getSetCookie().join()).not.toContain('session_token=')
+  })
+
+  it('does not offer a separate "send me a code" endpoint', async () => {
+    const res = await ctx.request('/api/auth/email-otp/send-verification-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'x@example.com', type: 'sign-in' }),
+    })
+    expect(res.status).toBe(404)
+    expect(ctx.mailer.sent).toHaveLength(0)
+  })
+
+  it('requires a session to register a passkey', async () => {
+    const res = await ctx.request('/api/auth/passkey/generate-register-options')
+    expect(res.status).toBe(401)
+    expect((await ctx.request('/api/auth/passkey/list-user-passkeys')).status).toBe(401)
+  })
+
+  it('gives signed-in users registration options for this site', async () => {
+    const cookie = await ctx.signIn('pk@example.com')
+    const res = await ctx.request('/api/auth/passkey/generate-register-options', {
+      headers: { cookie },
+    })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ rp: { id: 'localhost', name: 'Running Planner' } })
+    const list = await ctx.request('/api/auth/passkey/list-user-passkeys', { headers: { cookie } })
+    expect(await list.json()).toEqual([])
+  })
+})
+
 describe.skipIf(!dbAvailable)('sign-up disabled (integration)', () => {
   let ctx: TestContext
 
@@ -169,6 +257,22 @@ describe.skipIf(!dbAvailable)('sign-up disabled (integration)', () => {
     await expect(ctx.signIn('stranger@example.com')).rejects.toThrow()
     const rows = await ctx.db.query.user.findMany()
     expect(rows).toHaveLength(0)
+  })
+
+  it('does not create accounts from an email code either', async () => {
+    await ctx.request('/api/auth/sign-in/magic-link', {
+      method: 'POST',
+      body: JSON.stringify({ email: 'stranger@example.com', callbackURL: '/app' }),
+    })
+    const mail = ctx.mailer.lastTo('stranger@example.com')
+    if (mail) {
+      const res = await ctx.request('/api/auth/sign-in/email-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'stranger@example.com', otp: extractCode(mail.text) }),
+      })
+      expect(res.status).toBeGreaterThanOrEqual(400)
+    }
+    expect(await ctx.db.query.user.findMany()).toHaveLength(0)
   })
 
   it('still lets existing users sign in', async () => {

@@ -7,9 +7,9 @@ interface MailpitSummary {
   Created: string
 }
 
-/** Waits for the newest email to `to` received after `since` and returns its first link. */
-export async function waitForEmailLink(to: string, since: Date): Promise<string> {
-  let link: string | undefined
+/** Waits for the newest email to `to` received after `since` and returns its text body. */
+export async function waitForEmailText(to: string, since: Date): Promise<string> {
+  let text: string | undefined
   await expect
     .poll(
       async () => {
@@ -23,13 +23,27 @@ export async function waitForEmailLink(to: string, since: Date): Promise<string>
         const msg = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${fresh.ID}`)).json()) as {
           Text: string
         }
-        link = msg.Text.match(/https?:\/\/\S+/)?.[0]
-        return link
+        text = msg.Text
+        return text
       },
-      { message: `email with a link to ${to}`, timeout: 15_000 },
+      { message: `email to ${to}`, timeout: 15_000 },
     )
     .toBeTruthy()
-  return link!
+  return text!
+}
+
+/** Waits for the newest email to `to` received after `since` and returns its first link. */
+export async function waitForEmailLink(to: string, since: Date): Promise<string> {
+  const link = (await waitForEmailText(to, since)).match(/https?:\/\/\S+/)?.[0]
+  if (!link) throw new Error(`no link in the email to ${to}`)
+  return link
+}
+
+/** Waits for a sign-in email and returns its 6-digit code as written ("123 456"). */
+export async function waitForSignInCode(to: string, since: Date): Promise<string> {
+  const code = (await waitForEmailText(to, since)).match(/\b\d{3} \d{3}\b/)?.[0]
+  if (!code) throw new Error(`no code in the email to ${to}`)
+  return code
 }
 
 export const waitForMagicLink = waitForEmailLink

@@ -5,6 +5,11 @@ import { userList } from './fixtures'
 export const handlers = [
   http.get('/api/auth/get-session', () => HttpResponse.json(null)),
   http.post('/api/auth/sign-in/magic-link', () => HttpResponse.json({ status: true })),
+  http.post('/api/auth/sign-in/email-otp', () =>
+    HttpResponse.json({ token: 't', user: { id: 'u1' } }),
+  ),
+  http.get('/api/auth/passkey/list-user-passkeys', () => HttpResponse.json([])),
+  http.post('/api/auth/passkey/delete-passkey', () => HttpResponse.json({ status: true })),
   http.post('/api/auth/sign-out', () => HttpResponse.json({ success: true })),
   http.post('/api/auth/update-user', () => HttpResponse.json({ status: true })),
   http.post('/api/auth/change-email', () => HttpResponse.json({ status: true })),

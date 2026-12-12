@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse, type JsonBodyType } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { profileApi } from '@client/lib/profile-api'
 import { normalUser } from '@client/test/fixtures'
 import { server } from '@client/test/msw-server'
 import { mockSession, renderWithProviders } from '@client/test/render'
@@ -26,6 +27,14 @@ function renderPage(path = '/settings') {
 }
 
 const section = (name: string) => screen.getByRole('region', { name })
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+const stubPasskeySupport = () =>
+  vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
 
 describe('SettingsPage', () => {
   describe('profile', () => {
@@ -115,6 +124,66 @@ describe('SettingsPage', () => {
       expect(within(section('Email')).getByRole('status')).toHaveTextContent(
         'email address has been changed',
       )
+    })
+  })
+
+  describe('passkeys', () => {
+    const saved = [{ id: 'pk1', name: 'Chrome on macOS', createdAt: '2026-11-02T10:00:00Z' }]
+
+    it('says when there are no passkeys and explains an unsupported browser', async () => {
+      renderPage()
+      expect(await within(section('Passkeys')).findByText(/no passkeys yet/i)).toBeInTheDocument()
+      expect(within(section('Passkeys')).getByRole('status')).toHaveTextContent(
+        /does not support passkeys/,
+      )
+      expect(
+        within(section('Passkeys')).queryByRole('button', { name: 'Add a passkey' }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('lists saved passkeys', async () => {
+      server.use(http.get('/api/auth/passkey/list-user-passkeys', () => HttpResponse.json(saved)))
+      renderPage()
+      const list = await within(section('Passkeys')).findByRole('list', { name: 'Your passkeys' })
+      expect(within(list).getByText('Chrome on macOS')).toBeInTheDocument()
+      expect(within(list).getByText(/^Added /)).toBeInTheDocument()
+    })
+
+    it('adds a passkey named after the browser and device', async () => {
+      stubPasskeySupport()
+      const add = vi.spyOn(profileApi, 'addPasskey').mockResolvedValue({} as never)
+      const { user } = renderPage()
+      await user.click(within(section('Passkeys')).getByRole('button', { name: 'Add a passkey' }))
+      await waitFor(() => expect(add).toHaveBeenCalledWith(expect.stringMatching(/ on /)))
+      expect(await within(section('Passkeys')).findByRole('status')).toHaveTextContent(
+        'Your passkey has been added.',
+      )
+    })
+
+    it('shows why adding a passkey failed', async () => {
+      stubPasskeySupport()
+      vi.spyOn(profileApi, 'addPasskey').mockRejectedValue(
+        new Error('Adding the passkey was cancelled.'),
+      )
+      const { user } = renderPage()
+      await user.click(within(section('Passkeys')).getByRole('button', { name: 'Add a passkey' }))
+      expect(await within(section('Passkeys')).findByRole('alert')).toHaveTextContent(
+        'Adding the passkey was cancelled.',
+      )
+    })
+
+    it('removes a passkey after confirming', async () => {
+      server.use(http.get('/api/auth/passkey/list-user-passkeys', () => HttpResponse.json(saved)))
+      const calls = capture('/api/auth/passkey/delete-passkey')
+      const { user } = renderPage()
+      await user.click(
+        await within(section('Passkeys')).findByRole('button', { name: 'Remove Chrome on macOS' }),
+      )
+      expect(calls).toEqual([])
+      const dialog = await screen.findByRole('alertdialog', { name: 'Remove this passkey?' })
+      expect(dialog).toHaveTextContent(/email link or code/)
+      await user.click(within(dialog).getByRole('button', { name: 'Remove passkey' }))
+      await waitFor(() => expect(calls).toEqual([{ id: 'pk1' }]))
     })
   })
 

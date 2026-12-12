@@ -7,7 +7,8 @@ import { Button } from '@client/components/ui/Button'
 import { Card } from '@client/components/ui/Card'
 import { ConfirmDialog } from '@client/components/ui/ConfirmDialog'
 import { Input } from '@client/components/ui/Input'
-import { profileApi } from '@client/lib/profile-api'
+import { passkeysSupported } from '@client/lib/auth-client'
+import { guessDeviceName, profileApi, type UserPasskey } from '@client/lib/profile-api'
 import { useAuthSession } from '@client/lib/session'
 
 const errorMessage = (err: unknown, fallback: string) =>
@@ -52,6 +53,7 @@ export function SettingsPage() {
       </div>
       <ProfileSection name={user.name} />
       <EmailSection email={user.email} />
+      <PasskeysSection />
       <DevicesSection />
       <DeleteAccountSection />
     </div>
@@ -131,6 +133,89 @@ function EmailSection({ email }: { email: string }) {
       {change.isError && (
         <ErrorText>{errorMessage(change.error, 'Could not start the email change.')}</ErrorText>
       )}
+    </Section>
+  )
+}
+
+const formatDate = (value: UserPasskey['createdAt']) =>
+  value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : undefined
+
+function PasskeysSection() {
+  const queryClient = useQueryClient()
+  const supported = passkeysSupported()
+  const [removing, setRemoving] = useState<UserPasskey>()
+  const passkeys = useQuery({
+    queryKey: ['profile', 'passkeys'],
+    queryFn: profileApi.listPasskeys,
+  })
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['profile', 'passkeys'] })
+  const add = useMutation({
+    mutationFn: () => profileApi.addPasskey(guessDeviceName(navigator.userAgent)),
+    onSuccess: refresh,
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) => profileApi.deletePasskey(id),
+    onSuccess: refresh,
+    onSettled: () => setRemoving(undefined),
+  })
+  const list = passkeys.data ?? []
+  const error = add.error ?? remove.error ?? passkeys.error
+
+  return (
+    <Section title="Passkeys">
+      <p className="text-sm text-muted">
+        Sign in with your fingerprint, face or device PIN instead of waiting for an email. Your
+        email link and code keep working.
+      </p>
+      {passkeys.isPending ? (
+        <p className="text-sm text-muted">Loading your passkeys…</p>
+      ) : list.length === 0 ? (
+        <p className="text-sm">You have no passkeys yet.</p>
+      ) : (
+        <ul aria-label="Your passkeys" className="flex flex-col divide-y divide-border">
+          {list.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+              <div>
+                <p className="font-medium">{p.name || 'Passkey'}</p>
+                {formatDate(p.createdAt) && (
+                  <p className="text-sm text-muted">Added {formatDate(p.createdAt)}</p>
+                )}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setRemoving(p)}
+                aria-label={`Remove ${p.name || 'passkey'}`}
+              >
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {supported ? (
+        <div>
+          <Button variant="secondary" onClick={() => add.mutate()} disabled={add.isPending}>
+            {add.isPending ? 'Waiting for your device…' : 'Add a passkey'}
+          </Button>
+        </div>
+      ) : (
+        <Notice>This browser does not support passkeys. Use the email link or code instead.</Notice>
+      )}
+      {add.isSuccess && <Notice>Your passkey has been added.</Notice>}
+      {(add.isError || remove.isError || passkeys.isError) && (
+        <ErrorText>{errorMessage(error, 'Could not load or update your passkeys.')}</ErrorText>
+      )}
+      <ConfirmDialog
+        open={removing !== undefined}
+        title="Remove this passkey?"
+        message={`You will no longer be able to sign in with "${removing?.name || 'this passkey'}". You can still sign in with the email link or code.`}
+        confirmLabel="Remove passkey"
+        destructive
+        busy={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing.id)}
+        onCancel={() => setRemoving(undefined)}
+      />
     </Section>
   )
 }

@@ -18,9 +18,13 @@ fuelling for long runs.
    - **Four levels**: Beginner, Intermediate, Advanced, Elite.
 2. **Long-run nutrition calculator** — amount of sugar/carbohydrate and salt (sodium)
    needed for a given long run.
-3. **Accounts** — passwordless sign-in via email magic link.
+3. **Accounts** — passwordless sign-in; no passwords by design (decided 2026-12-12).
+   - **Email**: one sign-in email with a magic link and a 6-digit code (the code works
+     on another device). Both expire after 15 minutes; the code allows 3 attempts.
+   - **Passkeys**: added from `/settings` after the first sign-in, then one-tap sign-in
+     (also offered in the email field's autofill). The email stays the recovery path.
    - **Profile settings** (`/settings`): change name; change email (approve from the old
-     address, then verify the new one); sign out other devices; delete account (confirmed
+     address, then verify the new one); add/remove passkeys; sign out other devices; delete account (confirmed
      by an emailed link; the last admin cannot delete their account).
    - Users without a name (self-signups) get a one-time welcome step after their first
      sign-in that asks for one ("Skip for now" is remembered per browser), then a banner on
@@ -42,7 +46,7 @@ fuelling for long runs.
 | -------- | ----------------------------------------------------------------------------------- |
 | Frontend | React 19 + Vite, React Router, TanStack Query, Tailwind v4 with CSS-variable tokens |
 | Backend  | Hono on Node, TypeScript                                                            |
-| Auth     | Better Auth — magic-link plugin (only sign-in method) + admin plugin                |
+| Auth     | Better Auth — magic-link + email-OTP + passkey plugins (no passwords), admin plugin |
 | DB       | Postgres, Drizzle ORM + drizzle-kit migrations                                      |
 | Email    | Nodemailer over SMTP (Mailpit in dev)                                               |
 | Tests    | Vitest, React Testing Library, MSW, Playwright                                      |
@@ -53,6 +57,8 @@ fuelling for long runs.
 - [x] **Phase 1** — Landing page, magic-link auth, simple user main page, admin page,
       seeded admin + user, tests, Docker setup. _(done, pushed to main 2026-12-12)_
 - [x] **Phase 1.5** — Profile settings page + welcome step for users without a name.
+      _(done 2026-12-12)_
+- [x] **Phase 1.6** — Passkeys + 6-digit code in the sign-in email (still no passwords).
       _(done 2026-12-12)_
 - [ ] **Phase 2** — Norwegian singles plan generator (4 levels).
 - [ ] **Phase 3** — Long-run nutrition calculator (sugar + salt).

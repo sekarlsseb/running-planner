@@ -87,4 +87,11 @@ export function extractLink(text: string): URL {
   return new URL(match[0])
 }
 
+/** The 6-digit sign-in code from a sign-in email ("123 456" → "123456"). */
+export function extractCode(text: string): string {
+  const match = text.match(/\b(\d{3}) (\d{3})\b/)
+  if (!match) throw new Error('no code in email')
+  return match[1]! + match[2]!
+}
+
 export type TestContext = Awaited<ReturnType<typeof createTestContext>>
