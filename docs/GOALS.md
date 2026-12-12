@@ -1,0 +1,57 @@
+# Running Planner — Project Goals
+
+_Living document. Update it whenever goals, scope or decisions change._
+_Last updated: 2026-12-12_
+
+## Vision
+
+A web application where runners create personalised training plans and plan their
+fuelling for long runs.
+
+## Core features (long term)
+
+1. **Running plan generator**
+   - First (and for now only) method: **Norwegian singles method** (sub-threshold
+     intervals, mostly easy volume, one interval session per day).
+   - Later: more methods the user selects before generating a plan
+     (method selection must be designed as a pluggable strategy).
+   - **Four levels**: Beginner, Intermediate, Advanced, Elite.
+2. **Long-run nutrition calculator** — amount of sugar/carbohydrate and salt (sodium)
+   needed for a given long run.
+3. **Accounts** — passwordless sign-in via email magic link.
+4. **Administration** — admin-only page to add/remove users, change roles, ban/unban.
+
+## Non-functional goals
+
+- Tests for everything: unit, component (mocked API), integration (real test DB), e2e.
+- Theme is swappable: all colors live in `src/client/styles/theme.css`
+  (user will supply a palette later).
+- Dev: Postgres in a local docker container (port 5432), Mailpit for email.
+- Prod: app in a docker container on the same docker network as Postgres.
+- Least privilege DB access: app connects as `running-planner`, which owns its databases.
+
+## Tech decisions
+
+| Area     | Choice                                                                              |
+| -------- | ----------------------------------------------------------------------------------- |
+| Frontend | React 19 + Vite, React Router, TanStack Query, Tailwind v4 with CSS-variable tokens |
+| Backend  | Hono on Node, TypeScript                                                            |
+| Auth     | Better Auth — magic-link plugin (only sign-in method) + admin plugin                |
+| DB       | Postgres, Drizzle ORM + drizzle-kit migrations                                      |
+| Email    | Nodemailer over SMTP (Mailpit in dev)                                               |
+| Tests    | Vitest, React Testing Library, MSW, Playwright                                      |
+
+## Phases
+
+- [x] **Phase 0** — Planning and goals.
+- [ ] **Phase 1** — Landing page, magic-link auth, simple user main page, admin page,
+      seeded admin + user, tests, Docker setup. _(done — awaiting review)_
+- [ ] **Phase 2** — Norwegian singles plan generator (4 levels).
+- [ ] **Phase 3** — Long-run nutrition calculator (sugar + salt).
+- [ ] **Phase 4** — Multiple selectable training methods.
+- [ ] Apply the user's color palette.
+
+## Open questions
+
+- Production SMTP provider.
+- Inputs for the nutrition calculator (duration, body weight, sweat rate, temperature?).
