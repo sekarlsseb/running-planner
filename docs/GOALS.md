@@ -25,7 +25,7 @@ fuelling for long runs.
 
 - Tests for everything: unit, component (mocked API), integration (real test DB), e2e.
 - Theme is swappable: all colors live in `src/client/styles/theme.css`
-  (user will supply a palette later).
+  (the user may supply a palette later, or keep the current default look).
 - Dev: Postgres in a local docker container (port 5432), Mailpit for email.
 - Prod: app in a docker container on the same docker network as Postgres.
 - Least privilege DB access: app connects as `running-planner`, which owns its databases.
@@ -44,12 +44,12 @@ fuelling for long runs.
 ## Phases
 
 - [x] **Phase 0** — Planning and goals.
-- [ ] **Phase 1** — Landing page, magic-link auth, simple user main page, admin page,
-      seeded admin + user, tests, Docker setup. _(done — awaiting review)_
+- [x] **Phase 1** — Landing page, magic-link auth, simple user main page, admin page,
+      seeded admin + user, tests, Docker setup. _(done, pushed to main 2026-12-12)_
 - [ ] **Phase 2** — Norwegian singles plan generator (4 levels).
 - [ ] **Phase 3** — Long-run nutrition calculator (sugar + salt).
 - [ ] **Phase 4** — Multiple selectable training methods.
-- [ ] Apply the user's color palette.
+- [ ] Optional: apply the user's color palette (they like the current look and may keep it).
 
 ## Open questions
 
