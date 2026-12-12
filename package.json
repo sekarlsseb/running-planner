@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "concurrently -k -n server,client -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "dev:client": "vite",
+    "dev:e2e": "concurrently -k -n server,client -c blue,magenta \"npm:dev:server\" \"vite --bypass-lock\"",
     "dev:server": "tsx watch --tsconfig tsconfig.node.json --env-file-if-exists=.env src/server/index.ts",
     "build": "npm run build:client && npm run build:server",
     "build:client": "vite build",

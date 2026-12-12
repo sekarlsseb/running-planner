@@ -6,6 +6,19 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 5173
+    },
+    {
+      "name": "dev-alt",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "API_PORT=3200",
+        "VITE_PORT=5175",
+        "BETTER_AUTH_URL=http://localhost:5175",
+        "npm",
+        "run",
+        "dev:e2e"
+      ],
+      "port": 5175
     }
   ]
 }

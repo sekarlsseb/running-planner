@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { adminUser, normalUser } from '@client/test/fixtures'
+import { welcomeSkippedKey } from '@client/lib/profile-api'
+import { adminUser, normalUser, unnamedUser } from '@client/test/fixtures'
 import { mockSession, renderRoute } from '@client/test/render'
 
 vi.mock('@client/lib/session')
@@ -39,6 +40,41 @@ describe('routing and guards', () => {
     renderRoute('/app')
     expect(screen.getByRole('heading', { name: 'Welcome, Runner' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+    expect(screen.queryByText(/add your name/i)).not.toBeInTheDocument()
+  })
+
+  it('sends users without a name from /app to the welcome step', () => {
+    mockSession(unnamedUser)
+    const { router } = renderRoute('/app')
+    expect(router.state.location.pathname).toBe('/welcome')
+  })
+
+  it('shows /app with a banner once the welcome step was skipped', () => {
+    localStorage.setItem(welcomeSkippedKey(unnamedUser.id), '1')
+    mockSession(unnamedUser)
+    renderRoute('/app')
+    expect(screen.getByRole('heading', { name: 'Welcome, new@example.com' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Add your name in Settings' })).toBeInTheDocument()
+  })
+
+  it('shows the settings page to signed-in users', async () => {
+    mockSession(normalUser)
+    renderRoute('/settings')
+    expect(screen.getByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument()
+    await screen.findByText(/also signed in/)
+  })
+
+  it.each([['/settings'], ['/welcome']])('redirects visitors from %s to /sign-in', (path) => {
+    mockSession(null)
+    const { router } = renderRoute(path)
+    expect(router.state.location.pathname).toBe('/sign-in')
+  })
+
+  it('tells visitors when their account was deleted', () => {
+    mockSession(null)
+    renderRoute('/?deleted=1')
+    expect(screen.getByRole('status')).toHaveTextContent('account has been deleted')
   })
 
   it('sends signed-in users from /sign-in to /app', () => {

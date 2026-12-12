@@ -26,7 +26,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'npm run db:migrate && npm run db:seed && npm run dev',
+    // dev:e2e bypasses Vite's one-dev-server-per-project lock, so e2e can run next to `npm run dev`
+    command: 'npm run db:migrate && npm run db:seed && npm run dev:e2e',
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: false,
     timeout: 120_000,

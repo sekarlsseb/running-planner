@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
+import { hasName } from '@shared/profile'
 import { isAdmin } from '@shared/roles'
 import { FullPageMessage } from '@client/components/FullPageMessage'
+import { hasSkippedWelcome } from '@client/lib/profile-api'
 import { useAuthSession } from '@client/lib/session'
 
 /** Renders children only for signed-in users; otherwise redirects to /sign-in. */
@@ -24,6 +26,18 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
   if (isPending) return <FullPageMessage>Loading…</FullPageMessage>
   if (!session) return <Navigate to="/sign-in" replace />
   if (!isAdmin(session.user.role)) return <Navigate to="/app" replace />
+  return children
+}
+
+/**
+ * Must be inside RequireAuth. Sends users without a name to the one-time
+ * welcome step, unless they chose to skip it.
+ */
+export function RequireName({ children }: { children: ReactNode }) {
+  const { data: session } = useAuthSession()
+  if (session && !hasName(session.user.name) && !hasSkippedWelcome(session.user.id)) {
+    return <Navigate to="/welcome" replace />
+  }
   return children
 }
 

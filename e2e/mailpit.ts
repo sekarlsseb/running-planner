@@ -8,7 +8,7 @@ interface MailpitSummary {
 }
 
 /** Waits for the newest email to `to` received after `since` and returns its first link. */
-export async function waitForMagicLink(to: string, since: Date): Promise<string> {
+export async function waitForEmailLink(to: string, since: Date): Promise<string> {
   let link: string | undefined
   await expect
     .poll(
@@ -26,8 +26,10 @@ export async function waitForMagicLink(to: string, since: Date): Promise<string>
         link = msg.Text.match(/https?:\/\/\S+/)?.[0]
         return link
       },
-      { message: `magic link email to ${to}`, timeout: 15_000 },
+      { message: `email with a link to ${to}`, timeout: 15_000 },
     )
     .toBeTruthy()
   return link!
 }
+
+export const waitForMagicLink = waitForEmailLink

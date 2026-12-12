@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Card } from '@client/components/ui/Card'
 import { useAuthSession } from '@client/lib/session'
 
@@ -19,8 +19,14 @@ const features = [
 
 export function LandingPage() {
   const { data: session } = useAuthSession()
+  const [params] = useSearchParams()
   return (
     <div className="flex flex-col gap-12">
+      {params.get('deleted') === '1' && !session && (
+        <p role="status" className="rounded-theme bg-surface-muted p-3 text-center text-sm">
+          Your account has been deleted.
+        </p>
+      )}
       <section className="flex flex-col items-center gap-6 py-10 text-center">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
           Train smarter. <span className="text-primary">Run further.</span>

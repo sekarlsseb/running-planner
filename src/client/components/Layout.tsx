@@ -36,6 +36,9 @@ export function Layout() {
                 <NavLink to="/app" className={navClass}>
                   My page
                 </NavLink>
+                <NavLink to="/settings" className={navClass}>
+                  Settings
+                </NavLink>
                 {isAdmin(session.user.role) && (
                   <NavLink to="/admin" className={navClass}>
                     Admin

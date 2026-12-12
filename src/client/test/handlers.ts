@@ -6,6 +6,18 @@ export const handlers = [
   http.get('/api/auth/get-session', () => HttpResponse.json(null)),
   http.post('/api/auth/sign-in/magic-link', () => HttpResponse.json({ status: true })),
   http.post('/api/auth/sign-out', () => HttpResponse.json({ success: true })),
+  http.post('/api/auth/update-user', () => HttpResponse.json({ status: true })),
+  http.post('/api/auth/change-email', () => HttpResponse.json({ status: true })),
+  http.get('/api/auth/list-sessions', () =>
+    HttpResponse.json([
+      { id: 's1', token: 't1', userAgent: 'Firefox', createdAt: '2026-01-01' },
+      { id: 's2', token: 't2', userAgent: 'Safari', createdAt: '2026-01-02' },
+    ]),
+  ),
+  http.post('/api/auth/revoke-other-sessions', () => HttpResponse.json({ status: true })),
+  http.post('/api/auth/delete-user', () =>
+    HttpResponse.json({ success: true, message: 'Verification email sent' }),
+  ),
   http.get('/api/admin/overview', () => HttpResponse.json({ users: 3, admins: 1, banned: 1 })),
   http.get('/api/auth/admin/list-users', () =>
     HttpResponse.json({ users: userList(), total: 3, limit: 200, offset: 0 }),

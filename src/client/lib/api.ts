@@ -29,3 +29,9 @@ export interface AdminOverview {
   admins: number
   banned: number
 }
+
+/** Unwraps a Better Auth client `{ data, error }` result, throwing on error. */
+export function unwrap<T>(result: { data: T | null; error: { message?: string } | null }): T {
+  if (result.error) throw new Error(result.error.message ?? 'Request failed')
+  return result.data as T
+}

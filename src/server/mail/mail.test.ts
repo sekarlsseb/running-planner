@@ -2,7 +2,12 @@ import type { Transporter } from 'nodemailer'
 import { describe, expect, it, vi } from 'vitest'
 import { MemoryMailer } from './memory-mailer'
 import { SmtpMailer } from './smtp-mailer'
-import { magicLinkEmail } from './templates'
+import {
+  changeEmailConfirmationEmail,
+  deleteAccountEmail,
+  magicLinkEmail,
+  verifyNewEmailEmail,
+} from './templates'
 
 describe('magicLinkEmail', () => {
   it('contains the link in text and html', () => {
@@ -17,6 +22,39 @@ describe('magicLinkEmail', () => {
   it('escapes html in the url', () => {
     const msg = magicLinkEmail('a@b.co', 'http://x/"><script>', 5)
     expect(msg.html).not.toContain('<script>')
+  })
+})
+
+describe('account emails', () => {
+  const url = 'http://x/verify?token=t&cb=/'
+
+  it('asks the old address to approve an email change and names the new one', () => {
+    const msg = changeEmailConfirmationEmail('old@b.co', 'new@b.co', url)
+    expect(msg.to).toBe('old@b.co')
+    expect(msg.subject).toMatch(/confirm/i)
+    expect(msg.text).toContain('new@b.co')
+    expect(msg.text).toContain(url)
+    expect(msg.html).toContain('new@b.co')
+  })
+
+  it('sends a verification link to the new address', () => {
+    const msg = verifyNewEmailEmail('new@b.co', url)
+    expect(msg.to).toBe('new@b.co')
+    expect(msg.subject).toMatch(/verify/i)
+    expect(msg.text).toContain(url)
+    expect(msg.html).toContain('href="http://x/verify?token=t&#38;cb=/"')
+  })
+
+  it('warns that account deletion cannot be undone', () => {
+    const msg = deleteAccountEmail('a@b.co', url)
+    expect(msg.subject).toMatch(/delet/i)
+    expect(msg.text).toMatch(/cannot be undone/)
+    expect(msg.text).toContain(url)
+  })
+
+  it('escapes user-controlled values in html', () => {
+    const msg = changeEmailConfirmationEmail('a@b.co', '<b>x</b>@b.co', url)
+    expect(msg.html).not.toContain('<b>x</b>')
   })
 })
 

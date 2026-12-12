@@ -20,6 +20,15 @@ export const normalUser = {
   role: 'user',
 }
 
+/** A self-signup who has not set a name yet. */
+export const unnamedUser = {
+  ...adminUser,
+  id: 'u-new',
+  name: '',
+  email: 'new@example.com',
+  role: 'user',
+}
+
 export function sessionFor(user: typeof adminUser) {
   return {
     user,

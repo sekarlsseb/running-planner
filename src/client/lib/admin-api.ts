@@ -1,5 +1,5 @@
 import { ROLES, type Role } from '@shared/roles'
-import { apiGet, type AdminOverview } from './api'
+import { apiGet, unwrap, type AdminOverview } from './api'
 import { authClient } from './auth-client'
 
 export interface AdminUser {
@@ -9,12 +9,6 @@ export interface AdminUser {
   role?: string | null
   banned?: boolean | null
   createdAt: string | Date
-}
-
-/** Unwraps Better Auth's `{ data, error }` result, throwing on error. */
-function unwrap<T>(result: { data: T | null; error: { message?: string } | null }): T {
-  if (result.error) throw new Error(result.error.message ?? 'Request failed')
-  return result.data as T
 }
 
 export const adminApi = {

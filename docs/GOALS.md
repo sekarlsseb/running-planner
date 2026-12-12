@@ -19,6 +19,12 @@ fuelling for long runs.
 2. **Long-run nutrition calculator** — amount of sugar/carbohydrate and salt (sodium)
    needed for a given long run.
 3. **Accounts** — passwordless sign-in via email magic link.
+   - **Profile settings** (`/settings`): change name; change email (approve from the old
+     address, then verify the new one); sign out other devices; delete account (confirmed
+     by an emailed link; the last admin cannot delete their account).
+   - Users without a name (self-signups) get a one-time welcome step after their first
+     sign-in that asks for one ("Skip for now" is remembered per browser), then a banner on
+     their page until a name is set.
 4. **Administration** — admin-only page to add/remove users, change roles, ban/unban.
 
 ## Non-functional goals
@@ -46,6 +52,8 @@ fuelling for long runs.
 - [x] **Phase 0** — Planning and goals.
 - [x] **Phase 1** — Landing page, magic-link auth, simple user main page, admin page,
       seeded admin + user, tests, Docker setup. _(done, pushed to main 2026-12-12)_
+- [x] **Phase 1.5** — Profile settings page + welcome step for users without a name.
+      _(done 2026-12-12)_
 - [ ] **Phase 2** — Norwegian singles plan generator (4 levels).
 - [ ] **Phase 3** — Long-run nutrition calculator (sugar + salt).
 - [ ] **Phase 4** — Multiple selectable training methods.
