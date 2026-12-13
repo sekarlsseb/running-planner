@@ -17,12 +17,14 @@ fuelling for long runs.
      (method selection must be designed as a pluggable strategy).
    - **Seven levels, by weekly running time** (replaces Beginner/Intermediate/Advanced/Elite,
      decided 2026-12-13): 4–4.5, 5–5.5, 6, 6.5, 7, 7.5 and 8 hours per week (a range is
-     one level). Full weekly templates: **docs/PLAN-LEVELS.md**.
-   - Weekly target is fixed per level; every fourth week Saturday is a 5 km time trial
-     (15 min warm-up, 10 min cool-down).
+     one level). Full weekly templates: **docs/PLAN-LEVELS.md**. Running time counts
+     warm-up, reps, cool-down and easy runs, not interval rests (totals 250–480 min).
+   - Weekly target is fixed per level; every fourth week (weeks 4, 8, 12…) Saturday is a
+     5 km time trial (15 min warm-up, 10 min cool-down).
    - Users pick their own level. They can upgrade to the next level when they feel ready,
-     via a two-step transition: half the total increase for two weeks, then the second
-     half (first step ≈1 min threshold per 4 min easy added). Downgrading is instant.
+     in steps held two weeks each: normally +15 min (easy minutes first), then +15 min
+     (rest, incl. extra reps) onto the next template; 4–4.5 → 5–5.5 h (+80 min) uses four
+     ≈20 min steps. Downgrading is instant.
    - Plans start on a Monday and run open-ended (until upgrade/downgrade). A **calendar
      page** shows the plan; users can add a race (with distance) and opt into a taper.
    - Calendar is view-only at first; later: mark sessions done and log data (e.g. max HR).
