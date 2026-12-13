@@ -1,7 +1,7 @@
 # Running Planner — Project Goals
 
 _Living document. Update it whenever goals, scope or decisions change._
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Vision
 
@@ -15,7 +15,19 @@ fuelling for long runs.
      intervals, mostly easy volume, one interval session per day).
    - Later: more methods the user selects before generating a plan
      (method selection must be designed as a pluggable strategy).
-   - **Four levels**: Beginner, Intermediate, Advanced, Elite.
+   - **Seven levels, by weekly running time** (replaces Beginner/Intermediate/Advanced/Elite,
+     decided 2026-12-13): 4–4.5, 5–5.5, 6, 6.5, 7, 7.5 and 8 hours per week (a range is
+     one level). Full weekly templates: **docs/PLAN-LEVELS.md**.
+   - Weekly target is fixed per level; every fourth week Saturday is a 5 km time trial
+     (15 min warm-up, 10 min cool-down).
+   - Users pick their own level. They can upgrade to the next level when they feel ready,
+     via a two-step transition: half the total increase for two weeks, then the second
+     half (first step ≈1 min threshold per 4 min easy added). Downgrading is instant.
+   - Plans start on a Monday and run open-ended (until upgrade/downgrade). A **calendar
+     page** shows the plan; users can add a race (with distance) and opt into a taper.
+   - Calendar is view-only at first; later: mark sessions done and log data (e.g. max HR).
+   - Paces are calculated from user settings: latest race time + distance, and optionally
+     max heart rate and LTHR (settings to be added).
 2. **Long-run nutrition calculator** — amount of sugar/carbohydrate and salt (sodium)
    needed for a given long run.
 3. **Accounts** — passwordless sign-in; no passwords by design (decided 2026-12-12).
@@ -60,7 +72,7 @@ fuelling for long runs.
       _(done 2026-12-12)_
 - [x] **Phase 1.6** — Passkeys + 6-digit code in the sign-in email (still no passwords).
       _(done 2026-12-12)_
-- [ ] **Phase 2** — Norwegian singles plan generator (4 levels).
+- [ ] **Phase 2** — Norwegian singles plan generator (7 weekly-hours levels).
 - [ ] **Phase 3** — Long-run nutrition calculator (sugar + salt).
 - [ ] **Phase 4** — Multiple selectable training methods.
 - [ ] Optional: apply the user's color palette (they like the current look and may keep it).
